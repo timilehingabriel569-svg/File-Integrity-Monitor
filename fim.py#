@@ -1,0 +1,49 @@
+import hashlib
+import json
+from pathlib import Path
+
+def calculate_sha256(file_path):
+    """Compute SHA-256 hash of a file."""
+    sha256_hash = hashlib.sha256()
+    try:
+        with open(file_path, "rb") as f:
+            for byte_block in iter(lambda: f.read(4096), b""):
+                sha256_hash.update(byte_block)
+        return sha256_hash.hexdigest()
+    except Exception as e:
+        print(f"Error reading {file_path}: {e}")
+        return None
+
+if __name__ == "__main__":
+    # Path points INSIDE your project folder — change HELLO if your username is different
+    test_folder = Path("C:/Users/HELLO/fim-project/test_files")
+
+    # Debug prints to show exactly what's happening
+    print("Script is looking for folder at:", test_folder.absolute())
+    print("Does this folder exist?", test_folder.exists())
+    print("Is it a directory?", test_folder.is_dir())
+
+    if not test_folder.exists() or not test_folder.is_dir():
+        print("Test folder not found or not a directory!")
+        print("Please create it at: C:\\Users\\HELLO\\fim-project\\test_files")
+        print("And put at least 1-2 files inside (like test1.txt, test2.txt)")
+    else:
+        baseline = {}
+        file_count = 0
+
+        for file_path in test_folder.rglob("*"):
+            if file_path.is_file():
+                file_count += 1
+                hash_value = calculate_sha256(file_path)
+                if hash_value:
+                    relative_path = str(file_path.relative_to(test_folder))
+                    baseline[relative_path] = hash_value
+
+        if file_count == 0:
+            print("Folder exists but is empty! Add some files inside test_files.")
+        else:
+            with open("baseline.json", "w", encoding="utf-8") as f:
+                json.dump(baseline, f, indent=4)
+
+            print(f"Baseline created for {file_count} files!")
+            print(f"Check baseline.json at: {Path('baseline.json').absolute()}")
